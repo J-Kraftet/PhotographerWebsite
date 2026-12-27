@@ -45,6 +45,7 @@
             </svg>
             <h1>To co jesz czyni cuda</h1>
         </div>
+        <?php require '../views/partial/login_partial_view.php'; ?>
     </header>
     <nav class="design">
         <!-- class="left design" -->
@@ -116,8 +117,10 @@
 
                                     <img src="/static/images_min/<?= htmlspecialchars($image['filename'])?>" alt="<?= htmlspecialchars($imagePath['title']) ?>" width="200" height="125">
                                 </a>
-                                
-                                <input name="selected[]" type="checkbox" value="<?= htmlspecialchars($image['id']) ?>">
+                                <?php $id = (string) $image['id']; ?>
+                                <input name="selected[]" type="checkbox"
+                                value="<?= htmlspecialchars($image['id']) ?>"
+                                <?= in_array($id, $selectedIDs, true) ? 'checked' : ''?>>
                                 
                             </div>
                     

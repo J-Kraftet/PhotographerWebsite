@@ -82,19 +82,14 @@
     <main>
         <section class="design">
             <div id="cookies-consent-container"></div>
-            <?php if (!empty($model['success']) && $model['user'] !== null): ?>TU KURWA BŁĄD BO MUSISZ POPRAWIĆ
+            <?php if (!empty($model['user'])): ?>
                 <div class="successes">
                     <?php if(!empty($model['success'])): ?>
                         <p class="success">Pomyślnie zalogowano</p>
 
                     <?php endif; ?>
                 </div>
-                <p>Twój login: <?= htmlspecialchars($model['user']['login'], ENT_QUOTES, 'UTF-8') ?></p>
-                <p><img src="/static/user_min/<?= htmlspecialchars($model['user']['profilePicture'], ENT_QUOTES, 'UTF-8') ?>.webp" alt="Zdjęcie profilowe" width="50" height="50"></p>TU KURWA SPRAWDŹ CZY MASZ PROFILE PICTURE
-                <form action="/logout" method="POST">
-                    <button type="submit">Wyloguj się</button>
-                </form>
-                TO PRZENIEŚĆ DO HEADERA
+                <?php require '../views/partial/login_partial_view.php'; ?>
             <?php else: ?>
 
             <div class="login-form">

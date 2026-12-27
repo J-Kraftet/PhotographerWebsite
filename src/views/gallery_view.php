@@ -45,6 +45,8 @@
             </svg>
             <h1>To co jesz czyni cuda</h1>
         </div>
+        <?php require '../views/partial/login_partial_view.php'; ?>
+
     </header>
     <nav class="design">
         <!-- class="left design" -->

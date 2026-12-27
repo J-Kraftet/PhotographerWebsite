@@ -170,7 +170,6 @@ function getImageByCoreName(string $dirPath, string $baseFilename, string $prefi
         $enlargedFilenamePath = rtrim($dirPath, '/') . '/' . $baseFilename . '.' . $type;
         if (file_exists($enlargedFilenamePath)) {
             return $baseFilename . '.' . $type;
-            break;
         }
     }
 
@@ -183,7 +182,7 @@ function buildImageItem(string $thumbFilename, string $baseFilename, $doc = null
         'title' => (string) ($doc['title'] ?? 'Brak'),
         'author' => (string) ($doc['author'] ?? 'Brak'),
         'id' => isset($doc['_id']) ? (string) $doc['_id'] : '',
-        'enlargedFilename' => getImageByCoreName(IMAGES_MIN_PATH, $baseFilename),
+        'enlargedFilename' => getImageByCoreName(IMAGES_PATH, $baseFilename),
     ];
 }
 
@@ -196,6 +195,7 @@ function findImageDocByFilename(array $imagesFromDB, string $baseFilename) {
     foreach ($imagesFromDB as $doc) {
         if (($doc['filename'] ?? null) === $baseFilename) {
             return $doc;
+        }
     }
     return null;
 }
@@ -294,15 +294,29 @@ function getImagesInDBByIDs(array $IDs): ?array {
     }
 }
 
+function createThumbnailFilename(string $coreFilename): string {
+    return 'thumb_' . $coreFilename . '.webp';
+}
+
 function getSavedGallery(array $sessionSelected): array {
     $errors = [];
 
-    $savedImagesList = getImagesInDBByIDs($sessionSelected);
-    
+    $savedDocs = getImagesInDBByIDs($sessionSelected);    
 
-    if ($savedImagesList === null) {
+    if ($savedDocs === null) {
         $errors[] = 'Wystąpił błąd podczas wczytywania danych';
         return ['success' => false, 'errors'=> $errors, 'savedImagesList' => []];
+    }
+
+    foreach ($savedDocs as $savedDoc) {
+        $baseFilename = $savedDoc['filename'] ?? '';
+        $candidate = createThumbnailFilename($savedDoc['filename']);
+
+        if ($baseFilename !== '' && file_exists(IMAGES_MIN_PATH . '/' . $candidate)) {
+            $thumbFilename = $candidate;
+        } else $thumbFilename = '';
+
+        $savedImagesList[] = buildImageItem($thumbFilename, $baseFilename, $savedDoc);        
     }
 
     return ['success' => true, 'errors' => [],'savedImagesList'=> $savedImagesList];

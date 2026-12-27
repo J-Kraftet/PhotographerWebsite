@@ -7,6 +7,7 @@ const IMAGES_PATH = '../web/static/images/';
 
 
 function upload(array &$model): string {
+    $model['user'] = getLoggedUser();
     $model['errors'] = [];
     $model['success'] = false;
 
@@ -34,6 +35,7 @@ function upload(array &$model): string {
 }
 
 function gallery(array &$model): string {
+    $model['user'] = getLoggedUser();
     $model['errors'] = [];
     $model['success'] = false;
     $model['imageList'] = [];
@@ -67,29 +69,31 @@ function gallery(array &$model): string {
 function saveSelected(array &$model): string {
     $model['errors'] = [];
     $model['success'] = false;
+    $allowedPaths = ['/gallery', '/saved-gallery'];
+    $referer = $_SERVER['HTTP_REFERER'] ?? '';
+        $refererPath = $referer !== '' ? (parse_url($referer, PHP_URL_PATH) ?: '') : '';
+        $redirectTo = in_array($refererPath, $allowedPaths, true) ? $refererPath : '/gallery';
 
-    if($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header('Location: /gallery');
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Location: ' . $redirectTo);
         exit;
     }
+    $selected = is_array($_POST['selected'] ?? null) ? $_POST['selected'] : [];
 
-    if (!is_array($_POST['selected'] ?? null)) {
-        $model['errors'][] = 'Nie zaznaczono checkboxów';
-        header('Location: /gallery');
-        exit;
-    }    
-
-    saveSelectedCheckboxes($_POST['selected'], $_SESSION['selected']);
+    saveSelectedCheckboxes($selected, $_SESSION['selected']);
     $model['success'] = true;
 
-    header('Location: /gallery');
+    header('Location: ' . $redirectTo);
     exit;
 }
 
 function savedGallery(array &$model): string {
+    $model['user'] = getLoggedUser();
     $model['errors'] = [];
     $model['success'] = false;
     $model['savedImagesList'] = [];
+    $model['selectedIDs'] = [];
+
 
     if($_SERVER['REQUEST_METHOD'] !== 'GET') {
         return 'saved_view';
@@ -105,6 +109,7 @@ function savedGallery(array &$model): string {
     $model['errors'] = $result['errors'];
     $model['savedImagesList'] = $result['savedImagesList'];
     $model['success'] = $result['success'];
+    $model['selectedIDs'] = is_array($_SESSION['selected'] ?? null) ? $_SESSION['selected'] : [];
 
     return 'saved_view';
 }
