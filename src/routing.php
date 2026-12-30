@@ -11,4 +11,9 @@ $routing = [
     '/search' => 'search',
     '/save-selected' => 'saveSelected',
     '/saved-gallery' => 'savedGallery',
+    '/order-saved' => 'orderSaved',
+    '/orders' => 'orders',
+    '/download-order' => 'downloadOrder',
+    '/mark-order-paid' => 'markOrderPaid',
+
 ];

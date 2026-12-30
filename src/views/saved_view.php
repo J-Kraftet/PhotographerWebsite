@@ -43,43 +43,13 @@
                 <rect x="255" y="30" width="20" height="80" rx="4" fill="#3FAFFF" />
 
             </svg>
-            <h1>To co jesz czyni cuda</h1>
+            <h1>Siła jest w tobie - profesjonalne zdjęcia treningowe</h1>
+
         </div>
         <?php require '../views/partial/login_partial_view.php'; ?>
     </header>
     <nav class="design">
-        <!-- class="left design" -->
-        <section class="menu">
-            <h2>Menu</h2>
-            <ul>
-                <li>
-                    <a href="/gallery">
-                        Galeria
-                    </a>
-                </li>
-                <li>
-                    <a href="/upload">
-                        Prześlij
-                    </a>
-                </li>
-                <li>
-                    <a href="exercises.html">
-
-                        Ćwiczenia
-                    </a>
-                </li>
-                <li tabindex="0" class="menu-item">
-                    <a href="food.html" class="food-link">Pożywienie</a>
-                    <ul class="submenu">
-                        <li>
-                            <!-- <svg xmlns='gym-svgrepo-com.svg'>TEST</svg> -->
-                            <a href="food.html#codzienna-dieta">Codzienna dieta</a>
-                        </li>
-                        <li><a href="food.html#suplementy">Suplementy</a></li>
-                    </ul>
-                </li>
-            </ul>
-        </section>
+        <?php require '../views/partial/menu_partial_view.php'; ?>
     </nav>
     <main>
         <section class="design">
@@ -87,10 +57,10 @@
 
             </div>
             <div id="gallery-container">
-                <h3>Galeria zdjęć:</h3>
+                <h3>Galeria zapisanych zdjęć:</h3>
                 <div class="gallery-buttons">
                     <div class="pages-buttons">
-                        <?php if (!empty($model['imageList'])): ?>
+                        <?php if (!empty($model['savedImagesList'])): ?>
                             <?php for ($i=1; $i <= $model['numberOfPages']; $i++): ?>
 
                                 <a href="?page=<?= $i ?>" class="pageButton <?= $i === $model['currentPage'] ? 'active' : '' ?>">
@@ -101,30 +71,44 @@
                     </div>
                     <div class="saved-button">
                         <button type="submit" form="save-form">Zapamiętaj wybrane</button>
+                    </div>
+                    <div id="order-button">
+                        <form id="order-form" method="post" action="/order-saved">
+                            <button type="submit" form="order-form">Zamów wybrane</button>
+                        </form>
                     </div>          
                 </div>
-                <div class="gallery">
+                <div class="gallery" id="saved-gallery">
                     <form id="save-form" method="post" action="/save-selected">
                         <?php if (empty($model['savedImagesList']) && empty($model['errors'])): ?>
                             <p>Nie ma żadnych zdjęć w gallerii</p>
                         <?php endif; ?>
+                            <?php foreach ($model['savedImagesList'] as $image): ?>
+                                <?php
+                                $isPrivate = ($image['private'] ?? false) === true;
+                                $isOwner = isset($model['user']['login']) &&
+                                (($image['author'] ?? null) === $model['user']['login']);
+                                ?>
+                                <?php if (!$isPrivate || $isOwner): ?>
+                                    <div class="gallery-item">
+                                        <p>Tytuł: <?= htmlspecialchars($image['title']) ?></p>
+                                        <p>Autor: <?= htmlspecialchars($image['author']) ?></p>
+                                        <a href="/static/images/<?= htmlspecialchars($image['enlargedFilename']) ?>" target="_blank">
 
-                        <?php foreach ($model['savedImagesList'] as $image): ?>
-                            <div class="gallery-item">
-                                <p>Tytuł: <?= htmlspecialchars($image['title']) ?></p>
-                                <p>Autor: <?= htmlspecialchars($image['author']) ?></p>
-                                <a href="/static/images/<?= htmlspecialchars($image['enlargedFilename']) ?>" target="_blank">
-
-                                    <img src="/static/images_min/<?= htmlspecialchars($image['filename'])?>" alt="<?= htmlspecialchars($imagePath['title']) ?>" width="200" height="125">
-                                </a>
-                                <?php $id = (string) $image['id']; ?>
-                                <input name="selected[]" type="checkbox"
-                                value="<?= htmlspecialchars($image['id']) ?>"
-                                <?= in_array($id, $selectedIDs, true) ? 'checked' : ''?>>
-                                
-                            </div>
-                    
-                        <?php endforeach; ?>
+                                            <img src="/static/images_min/<?= htmlspecialchars($image['filename'])?>" alt="<?= htmlspecialchars($image['title']) ?>" width="200" height="125">
+                                        </a>
+                                        <?php $id = (string) $image['id']; ?>
+                                        <input name="selected[]" type="checkbox"
+                                        value="<?= htmlspecialchars($image['id']) ?>"
+                                        <?= in_array($id, $selectedIDs, true) ? 'checked' : ''?>>
+                                        <?php if ($isPrivate): ?>
+                                            <p>Zdjęcie jest prywatne</p>
+                                        <?php else: ?>
+                                            <p>Zdjęcie jest publiczne</p>
+                                        <?php endif; ?>                                    
+                                    </div>
+                                <?php endif; ?>                    
+                            <?php endforeach; ?>
                     </form>
                 </div>
                 <div id="error-message">

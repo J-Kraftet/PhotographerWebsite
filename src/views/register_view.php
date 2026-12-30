@@ -13,13 +13,13 @@
 
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.2/themes/base/jquery-ui.css" media="print" onload="this.media='all'">
     <link rel="icon" href="favicon.ico" type="image/x-icon" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="js/jquery-ui/jquery-ui.min.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="static/js/jquery-ui/jquery-ui.min.css" media="print" onload="this.media='all'">
 
 
     <script src="https://code.jquery.com/jquery-4.0.0.min.js"
             integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao=" crossorigin="anonymous" defer></script>
-    <script src="js/jquery-ui/jquery-ui.min.js" defer></script>
-    <script src="js/main.js" defer></script>
+    <script src="static/js/jquery-ui/jquery-ui.min.js" defer></script>
+    <script src="static/js/main.js" defer></script>
 </head>
 <body>
     <noscript>
@@ -43,41 +43,12 @@
                 <rect x="255" y="30" width="20" height="80" rx="4" fill="#3FAFFF" />
 
             </svg>
-            <h1>To co jesz czyni cuda</h1>
+            <h1>Siła jest w tobie - profesjonalne zdjęcia treningowe</h1>
+
         </div>
     </header>
     <nav class="design">
-        <!-- class="left design" -->
-        <section class="menu">
-            <h2>Menu</h2>
-            <ul>
-                <li>
-                    <a href="/gallery">
-                        Galeria
-                    </a>
-                </li>
-                <li>
-                    <a href="/upload">
-                        Prześlij zdjęcie
-                    </a>
-                </li>
-                <li>
-                    <a href="/register">
-                        Rejestracja
-                    </a>
-                </li>
-                <li tabindex="0" class="menu-item">
-                    <a href="food.html" class="food-link">Pożywienie</a>
-                    <ul class="submenu">
-                        <li>
-                            <!-- <svg xmlns='gym-svgrepo-com.svg'>TEST</svg> -->
-                            <a href="food.html#codzienna-dieta">Codzienna dieta</a>
-                        </li>
-                        <li><a href="food.html#suplementy">Suplementy</a></li>
-                    </ul>
-                </li>
-            </ul>
-        </section>
+        <?php require '../views/partial/menu_partial_view.php'; ?>
     </nav>
     <main>
         <section class="design">

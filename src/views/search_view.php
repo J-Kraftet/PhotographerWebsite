@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Moje hobby</title>
+
+
+    <link rel="Stylesheet" type="text/css" href="static/css/style.css">
+    <meta name="description" content="Strona internetowa o moim hobby">
+
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.2/themes/base/jquery-ui.css" media="print" onload="this.media='all'">
+    <link rel="icon" href="favicon.ico" type="image/x-icon" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="static/js/jquery-ui/jquery-ui.min.css" media="print" onload="this.media='all'">
+
+
+    <script src="https://code.jquery.com/jquery-4.0.0.min.js"
+            integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao=" crossorigin="anonymous" defer></script>
+    <script src="static/js/jquery-ui/jquery-ui.min.js" defer></script>
+    <script src="static/js/main.js" defer></script>
+    <script src="static/js/search.js" defer></script>
+</head>
+<body>
+    <noscript>
+        <div>
+            Dla prawidłowego dzaiłania strony wymagane są JavaScripty
+        </div>
+    </noscript>
+    <header class="design">
+        <div id="font-accesibility">
+            <button class="design" id="normal-font" type="button" title="Normalny rozmiar">A</button>
+            <button class="design" id="medium-font" type="button" title="Większy rozmiar">A+</button>
+            <button class="design" id="big-font" type="button" title="Największy rozmiar">A++</button>
+
+        </div>
+        <div id="title">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 140" width="160" height="70">
+                <rect x="70" y="55" width="160" height="20" rx="3" fill="#FFFFFF" />
+                <rect x="25" y="30" width="20" height="80" rx="4" fill="#3FAFFF" />
+                <rect x="40" y="5" width="30" height="130" rx="7" fill="#3FAFFF" />
+                <rect x="230" y="5" width="30" height="130" rx="7" fill="#3FAFFF" />
+                <rect x="255" y="30" width="20" height="80" rx="4" fill="#3FAFFF" />
+
+            </svg>
+            <h1>Siła jest w tobie - profesjonalne zdjęcia treningowe</h1>
+
+        </div>
+    </header>
+    <nav class="design">
+        <?php require '../views/partial/menu_partial_view.php'; ?>
+
+    </nav>
+    <main>
+        <section class="design">
+            <div id="cookies-consent-container"></div>
+            
+            <?php require 'partial/partial_search_results_view.php'; ?>
+
+            <div>
+                <h3>Zaloguj się: </h3>
+                <form class="forms-design" id="search-form">
+                    <label for="search-input">Znajdź tytuł zdjęcia</label>
+                    <input type="search" id="search-input" name="q" placeholder="Wpisz tytuł" autocomplete="off">
+                    <button type="submit">Szukaj</button>
+                    
+                </form>
+                <p id="search-status" aria-live="polite"></p>
+                <div id="search-results" class="gallery"></div>
+            </div>
+        </section>
+    </main>
+    <div id="cookies-dialog" title="Zgoda na pliki cookies" style="display: none;">
+        <p>Strona wykorzystuje pliki cookies, aby lepiej działać. Czy akceptujesz je?</p>
+    </div>
+    <footer class="design">
+        <div>
+            <a class="inner-hyperlink" href="#">Wróć do początku</a>
+        </div>
+        <div>
+            Szymon Rogoziński 1A
+        </div>
+    </footer>
+</body>
+</html>

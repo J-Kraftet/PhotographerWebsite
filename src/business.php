@@ -106,16 +106,7 @@ function createThumbnail(string $imagePath, string $targetDir, int $width = 200,
     $image = imagescale($image, $width, $height, IMG_BILINEAR_FIXED);
 
     if (!imagewebp($image, $dir, -1)) {
-        var_dump([
-            'error' => 'BŁĄD 5: imagewebp',
-            'cwd' => getcwd(),
-            'targetDir' => $targetDir,
-            'dir' => $dir,
-            'is_dir' => is_dir($targetDir),
-            'is_writable' => is_writable($targetDir),
-            'last_error' => error_get_last(),
-        ]);
-        exit;
+        return false;
     }
 
     return imagewebp($image, $dir, -1);
@@ -183,6 +174,7 @@ function buildImageItem(string $thumbFilename, string $baseFilename, $doc = null
         'author' => (string) ($doc['author'] ?? 'Brak'),
         'id' => isset($doc['_id']) ? (string) $doc['_id'] : '',
         'enlargedFilename' => getImageByCoreName(IMAGES_PATH, $baseFilename),
+        'private' => ($doc['private'] ?? false) === true,
     ];
 }
 
@@ -227,14 +219,12 @@ function getImagesArray(string $dirPath, int $imagesPerPage, int $currentPage): 
     }
 
     $imageList = $dirResult['imageList'];
-    $totalImages = count($imageList);
-    $numberOfPages = max(1, (int)ceil($totalImages / $imagesPerPage));
+    $numberOfPages = getNumberOfPages($imagesPerPage, $imageList);
 
-    if ($currentPage < 1 || $currentPage > $numberOfPages) {
-        $errors[] = 'Podany number strony nie istnieje';
-
-        return ['success' => false, 'imageList' => [], 'errors'=> $errors, 'numberOfPages'=> $numberOfPages];
+    if (!checkIfPageExists($currentPage, $numberOfPages, $errors)) {
+        return ['success'=> false,'imageList'=> [],'errors'=> $errors, 'numberOfPages'=> $numberOfPages];
     }
+    
 
     $imageList = array_slice($imageList, ($currentPage - 1)*$imagesPerPage, $imagesPerPage);
 
@@ -249,6 +239,16 @@ function getImagesArray(string $dirPath, int $imagesPerPage, int $currentPage): 
     }
 }
 
+function checkIfPageExists($currentPage, $numberOfPages, &$errors): bool {
+    if ($currentPage < 1 || $currentPage > $numberOfPages) {
+        $errors[] = 'Podany number strony nie istnieje';
+
+        return false;
+    }
+
+    return true;
+}
+
 function saveSelectedCheckboxes(array $selected, ?array &$sessionSelected): void {
     $correctIDs = [];
     foreach ($selected as $id) {
@@ -259,36 +259,46 @@ function saveSelectedCheckboxes(array $selected, ?array &$sessionSelected): void
     $sessionSelected = array_values(array_unique($correctIDs));
 }
 
-function getImagesInDBByIDs(array $IDs): ?array {
-    if (empty($IDs)) {
+function convertIDsStringsToObejct(array $IDs): array {
+    $objectIdClass = 'MongoDB\\BSON\\ObjectId';
+    $objectIDs = [];
+    $seen = [];
+
+    foreach ($IDs as $id) {
+        if ($id instanceof $objectIdClass) {
+            $hex = strtolower((string) $id);
+            $objectId = $id;
+        } elseif (is_string($id) && strlen($id) === 24 && ctype_xdigit($id)) {
+            $hex = strtolower($id);
+            $objectId = new $objectIdClass($hex);
+        } else {
+            continue;
+        }
+
+        if (!isset($seen[$hex])) {
+            $seen[$hex] = true;
+            $objectIDs[] = $objectId;
+        }
+    }
+
+    if (empty($objectIDs)) {
         return [];
     }
 
-    $objectIdClass = 'MongoDB\\BSON\\ObjectId';
-    $objectIDs = [];
+    return $objectIDs;
+}
+
+function getImagesInDBByIDs(array $IDs): ?array {
+    $objectIDs = convertIDsStringsToObejct($IDs);
+    if (empty($objectIDs)) {
+        return [];
+    }
 
     try {
-        foreach ($IDs as $id) {
-            if ($id instanceof $objectIdClass) {
-                $objectIDs[] = $id;
-                continue;
-            }
-            if (!is_string($id) || $id === '') {
-                continue;
-            }
-            $objectIDs[] = new $objectIdClass($id);
-        }
-
-        if (empty($objectIDs)) {
-            return [];
-        }
-
         $db = getDB();
         $query = ['_id' => ['$in' => $objectIDs]];
 
         return $db->images->find($query)->toArray();
-        
-
     } catch (Exception $e) {
         return null;
     }
@@ -298,15 +308,28 @@ function createThumbnailFilename(string $coreFilename): string {
     return 'thumb_' . $coreFilename . '.webp';
 }
 
-function getSavedGallery(array $sessionSelected): array {
+function getSavedGallery(array $sessionSelected/*, int $imagesPerPage, int $currentPage*/): array {
     $errors = [];
 
     $savedDocs = getImagesInDBByIDs($sessionSelected);    
 
-    if ($savedDocs === null) {
+    $savedImagesList = convertRawDataToImageArray($savedDocs);
+
+    // $numberOfPages = getNumberOfPages($imagesPerPage, $savedImagesList);
+
+    // if (!checkIfPageExists($currentPage, $numberOfPages, $errors)) {
+    //     return ['success'=> false,'imageList'=> [],'errors'=> $errors, 'numberOfPages'=> 1];
+    // }
+    
+
+    return ['success' => true, 'errors' => [],'savedImagesList'=> $savedImagesList /*, 'numberOfPages' => $numberOfPages*/];
+}
+
+function convertRawDataToImageArray(array $savedDocs): array {
+    if (empty($savedDocs) || !is_array($savedDocs)) {
         $errors[] = 'Wystąpił błąd podczas wczytywania danych';
         return ['success' => false, 'errors'=> $errors, 'savedImagesList' => []];
-    }
+    }    
 
     foreach ($savedDocs as $savedDoc) {
         $baseFilename = $savedDoc['filename'] ?? '';
@@ -319,7 +342,14 @@ function getSavedGallery(array $sessionSelected): array {
         $savedImagesList[] = buildImageItem($thumbFilename, $baseFilename, $savedDoc);        
     }
 
-    return ['success' => true, 'errors' => [],'savedImagesList'=> $savedImagesList];
+    return $savedImagesList;
+}
+
+function getNumberOfPages(int $imagesPerPage, array $imageList): int {
+    $totalImages = count($imageList);
+    $numberOfPages = max(1, (int)ceil($totalImages / $imagesPerPage));
+
+    return $numberOfPages;
 }
 
 function getImagesInDBByFilenames(array $filenames): ?array {
@@ -367,8 +397,23 @@ function getImagesInDBByFilenames(array $filenames): ?array {
 // }
 
 
+function isImagePrivate(string $privacy): bool {
+    if ($privacy === 'private') {
+        return true;
+    }
 
-function processImageUpload(string $title, string $author, array $file, $imagesPath, $imagesMinPath): array {
+    return false;
+}
+
+function setPrivate($private): bool {
+    if (getLoggedUser() === null || !is_string($private)) {
+        return false;
+    }
+
+    return isImagePrivate($private);
+}
+
+function processImageUpload(string $title, string $author, array $file, ?string $privacy, $imagesPath, $imagesMinPath): array {
     $errors = [];
 
     $title = trim($title);
@@ -402,7 +447,9 @@ function processImageUpload(string $title, string $author, array $file, $imagesP
     
     $coreFilename = pathinfo($filename, PATHINFO_FILENAME);
 
-    if (!addPictureToDB($coreFilename, $title, $author)) {
+    $private = setPrivate($privacy);
+
+    if (!addPictureToDB($coreFilename, $title, $author, $private)) {
         $errors[] = 'Nie udało się zapisać pliku do bazy danychs';
 
         unlink($imagePath);
@@ -617,13 +664,50 @@ function findByIDInDB(string $id): array {
 
         $query = ['_id' => $id];
 
-        $image = $db->image->findOne($query);
+        $image = $db->images->findOne($query);
 
         return ['image' => $image, 'errors' => []];
     } catch (Exception $e) {
-        $errors[] = 'Nie znaleziono podanego emaila w bazie danych';
+        $errors[] = 'Nie znaleziono podanego id w bazie danych';
 
         return ['image' => false, 'errors' => $errors];
+    }
+}
+
+function checkIfIDsAreInDB(array $IDs, string $userLogin): array {
+    $errors = [];
+    try {
+        $db = getDB();
+
+        $query = [
+            '$and' => [
+                ['_id' => ['$in' => $IDs]],
+                [
+                    '$or' => [
+                        ['private' => false],
+                        [
+                            '$and' => [
+                                ['private' => true],
+                                ['author' => $userLogin],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $imageCount = $db->images->countDocuments($query);
+
+        if ($imageCount !== count($IDs)) {
+            $errors[] = 'Nie znaleziono wszystkich podanych id w bazie danych';
+            return ['isCorrect' => false, 'errors' => $errors];
+        }
+
+        return ['isCorrect' => true, 'errors' => []];
+    } catch (Exception $e) {
+        $errors[] = 'Nie znaleziono podanego id w bazie danych';
+
+        return ['isCorrect' => false, 'errors' => $errors];
     }
 }
 
@@ -717,12 +801,12 @@ function getDB() {
     return $db;
 }
 
-function addPictureToDB(string $filename, string $title, string $author): bool {
+function addPictureToDB(string $filename, string $title, string $author, bool $privacy): bool {
     $image = [
         'author' => $author,
         'title' => $title,
         'filename' => $filename,
-        // 'saved' => false,
+        'private' => $privacy,
     ];
 
     try {
@@ -751,4 +835,273 @@ function addUserToDB(string $login, string $email, string $password, string $fil
     } catch (Exception $e) {
         return false;
     }
+}
+
+function searchImagesByTitle(string $query): array {
+    $query = trim($query);
+    if ($query === '') {
+        return [];
+    }
+
+    $user = getLoggedUser();
+    $regexClass = 'MongoDB\\BSON\\Regex';
+
+    $regex = new $regexClass(preg_quote($query, '/'), 'i');
+
+    $privacyFilter = [
+        ['private' => ['$ne' => true]],
+    ];
+
+    if ($user !== null) {
+        $privacyFilter[] = [
+            'private' => true,
+            'author' => $user['login'],
+        ];
+    }
+
+    $filter = [
+        '$and' => [
+            ['title' => $regex],
+            ['$or' => $privacyFilter],
+        ],
+    ];
+    $db = getDB();
+    
+    $docs = $db->images->find($filter)->toArray();
+
+    return getImagesByDocs($docs);
+}
+
+function getImagesByDocs(array $docs): array {
+    $results = [];
+    foreach ($docs as $doc) {
+        $baseFilename = (string)($doc['filename'] ?? '');
+
+        if ($baseFilename === '') {
+            continue;
+        }
+
+        $thumbFilename = createThumbnailFilename($baseFilename);
+
+        if ($thumbFilename === '') {
+            continue;
+        }
+
+        $results[] = buildImageItem($thumbFilename, $baseFilename, $doc);
+    }
+
+    return $results;
+}
+
+function proccessOrderSavedImages(array $selectedIDs): array {
+    $user = getLoggedUser();
+    if ($user === null) {
+        return ['success' => false, 'errors' => ['Aby złożyć zamówienie musisz być zalogowany']];
+    }
+
+    $userLogin = $user['login'] ?? '';
+
+    if (!is_string($userLogin) || (trim($userLogin) === '')) {
+        return ['success' => false, 'errors' => ['Pojawiły się błędy z loginem użytkownika']];
+    }
+
+    if (empty($selectedIDs)) {
+        return ['success' => false, 'errors' => ['Nie wybrano żadnych obrazów do zamówienia']];
+    }
+
+    if (!checkCorrectivityOfIDs($selectedIDs, $userLogin)) {
+        return ['success' => false, 'errors' => ['Wybrane obrazy są nieprawidłowe']];
+    }
+
+    if (!addOrderToDB($userLogin, $selectedIDs)) {
+        return ['success' => false, 'errors' => ['Nie udało się złożyć zamówienia']];
+    }
+
+    return ['success' => true, 'errors' => []];
+}
+
+function addOrderToDB(string $login, array $IDs, string $status = 'złożone'): bool {
+    $order = [
+        'login' => $login,
+        'status' => $status,
+        'IDs' => array_values($IDs),
+    ];
+
+    try {
+        $db = getDB();
+        $db->orders->insertOne($order);
+
+        return true;
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
+function checkCorrectivityOfIDs(array $IDs, string $userLogin): bool {
+    foreach ($IDs as $id) {
+        if (!is_string($id) || trim($id) === '') {
+            return false;
+        }
+    }
+
+    $objectIDs = convertIDsStringsToObejct($IDs);
+
+    if (!(checkIfIDsAreInDB($objectIDs, $userLogin)['isCorrect'])) {
+        return false;
+    }
+
+    return true;
+}
+
+function findOrdersByUserInDB(string $userLogin): ?array {
+    try {
+        $db = getDB();
+        $query = isOrderAdmin(['login' => $userLogin])
+            ? []
+            : ['login' => $userLogin];
+        $orders = $db->orders->find($query)->toArray();
+
+        return $orders;
+    } catch (Exception $e) {
+        // return [];
+        return null;
+    }
+}
+
+function getOrders(string $userLogin): array {
+    $errors = [];
+    $finalOrders = [];
+    $orders = findOrdersByUserInDB($userLogin);
+
+    if ($orders === null) {
+        return [
+            'success' => false,
+            'errors' => ['Nie udało się odczytać zamówień z bazy danych'],
+            'orders' => [],
+        ];
+    }
+
+    foreach ($orders as $order) {
+        if (!is_array($order) && !($order instanceof Traversable)) {
+            continue;
+        }
+
+        $ids = $order['IDs'] ?? null;
+        if ($ids instanceof Traversable) {
+            $ids = iterator_to_array($ids, false);
+        }
+        if (!is_array($ids)) {
+            $errors[] = 'Pojawiły się błędy z odnalezieniem obrazów w bazie danych';
+            return ['success' => false, 'errors' => $errors, 'orders' => []];
+        }
+
+        if (!isset($order['status']) || !is_string($order['status'])) {
+            $errors[] = 'Pojawił się nieprawidłowy status zamówienia w bazie danych';
+
+            return ['success' => false, 'errors' => $errors, 'orders' => []];
+        }
+
+        if (!isset($order['login']) || !is_string($order['login'])) {
+            $errors[] = 'Pojawił się nieprawidłowy login użytkownika w bazie danych';
+
+            return ['success' => false, 'errors' => $errors, 'orders' => []];
+        }
+
+        if (!checkCorrectivityOfIDs($ids, $order['login'])) {
+            $errors[] = 'Pojawiły się nieprawidłowe ID obrazków w bazie danych';
+
+            return ['success' => false, 'errors' => $errors, 'orders' => []];
+        }
+    
+        $imagesFromDB = getImagesInDBByIDs($ids);
+
+        if ($imagesFromDB === null) {
+            $errors[] = 'Nie udało się odczytać danych z bazy danych';
+
+            return ['success' => false, 'errors' => $errors, 'orders' => []];
+        }
+
+        $finalOrders[] = [
+        '_id' => $order['_id'] ?? '',
+        'login' => $order['login'],
+        'status' => $order['status'],
+        'IDs' => $ids,
+        'images' => convertRawDataToImageArray($imagesFromDB),
+        ];
+    }
+    
+    return ['success' => true, 'errors' => [], 'orders' => $finalOrders];
+}
+
+function isOrderAdmin(?array $user): bool {
+    return ($user['login'] ?? null) === 'admin';
+}
+
+function markOrderAsPaid(string $orderId): bool {
+    if ((strlen($orderId) !== 24) || (!ctype_xdigit($orderId))) {
+        return false;
+    }
+
+    $objectIdClass = 'MongoDB\\BSON\\ObjectId';
+
+
+    try {
+        $db = getDB();
+        $result = $db->orders->updateOne(
+            [
+                '_id' => new $objectIdClass($orderId),
+                'status' => 'złożone',
+            ],
+            ['$set' => ['status' => 'zapłacone']]
+        );
+
+        return ($result->getMatchedCount() === 1);
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
+function findPaidOrderIds(string $orderId, string $userLogin): ?array {
+    if ($userLogin === '' || strlen($orderId) !== 24 || !ctype_xdigit($orderId)) {
+        return null;
+    }
+
+    $objectIdClass = 'MongoDB\\BSON\\ObjectId';
+
+    try {
+        $query = ['_id' => new $objectIdClass($orderId), 'status' => 'zapłacone'];
+        if (!isOrderAdmin(['login' => $userLogin])) {
+            $query['login'] = $userLogin;
+        }
+
+        $order = getDB()->orders->findOne($query);
+        $ids = $order ? ($order['IDs'] ?? null) : null;
+        if ($ids instanceof Traversable) {
+            $ids = iterator_to_array($ids, false);
+        }
+
+        return (is_array($ids) && $ids) ? $ids : null;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function getPaidOrderImagePaths(string $orderId, string $userLogin): ?array {
+    $ids = findPaidOrderIds($orderId, $userLogin);
+    $docs = $ids ? getImagesInDBByIDs($ids) : null;
+    if (!is_iterable($docs)) {
+        return null;
+    }
+
+    $dir = rtrim(IMAGES_PATH, '/');
+    $paths = [];
+    foreach ($docs as $doc) {
+        $core = $doc['filename'] ?? '';
+        $file = is_string($core) ? getImageByCoreName($dir, basename($core)) : '';
+        if ($file !== '' && is_file("$dir/$file")) {
+            $paths[] = "$dir/$file";
+        }
+    }
+
+    return $paths ?: null;
 }

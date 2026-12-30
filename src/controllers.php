@@ -21,8 +21,10 @@ function upload(array &$model): string {
         //CZY TUTAJ NIE POWINIENEM SPRAWDZIĆ ZABEZPIECZEŃ?
         return 'upload_view';
     }
+    
+    $privacy = is_string($_POST['privacy'] ?? null) ? $_POST['privacy'] : null;
 
-    $result = processImageUpload($_POST['title'], $_POST['author'], $_FILES['picture'], IMAGES_PATH, IMAGES_MIN_PATH);
+    $result = processImageUpload($_POST['title'], $_POST['author'], $_FILES['picture'], $privacy, IMAGES_PATH, IMAGES_MIN_PATH);
 
     $model['errors'] = $result['errors'];
     $model['success'] = $result['success'];
@@ -93,6 +95,8 @@ function savedGallery(array &$model): string {
     $model['success'] = false;
     $model['savedImagesList'] = [];
     $model['selectedIDs'] = [];
+    $model['numberOfPages'] = 1;
+    $model['currentPage'] = 1;
 
 
     if($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -180,4 +184,168 @@ function logout(array &$model): string {
     $model['user'] = $result['success'] ? null : getLoggedUser();
 
     return 'login_view';
+}
+
+function search(array &$model): string {
+    $model['user'] = getLoggedUser();
+    $model['errors'] = [];
+    $model['success'] = false;
+    
+    if (!array_key_exists('q', $_GET)) {
+        return 'search_view';
+    }
+
+    $query = is_string($_GET['q']) ? $_GET['q'] : '';
+
+    $model['images'] = [];
+    $model['count'] = 0;
+    $model['status'] = 200;
+
+    try {
+        $model['images'] = searchImagesByTitle($query);
+        $model['count'] = count($model['images']);
+        $model['success'] = true;
+    } catch (Exception $e) {
+        $model['status'] = 500;
+        $model['errors'][] = 'Wystąpił błąd podczas wyszukiwania obrazków';
+    }
+
+    $model['partial'] = 'partial/partial_search_results_view';
+
+    return 'search_json_view';
+}
+
+function orderSaved(array &$model): string {
+    $model['user'] = getLoggedUser();
+    $model['errors'] = [];
+    $model['success'] = false;
+
+    if($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        return 'saved_gallery_view';
+    }
+
+    if (!isset($_SESSION['selected']) || !is_array($_SESSION['selected']) || empty($_SESSION['selected'])) {
+        $model['errors'][] = 'Nie posiadasz zapisanych obrazków';
+        return 'saved_gallery_view';
+    }
+
+    $result = proccessOrderSavedImages($_SESSION['selected']);
+
+    $model['errors'] = $result['errors'];
+    $model['success'] = $result['success'];
+    if ($result['success']) {
+        $_SESSION['selected'] = [];
+    }
+
+    header('Location: /orders');
+    exit;
+}
+
+function orders(array &$model): string {
+    $model['user'] = getLoggedUser();
+    $model['errors'] = [];
+    $model['success'] = false;
+
+    if($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        return 'orders_view';
+    }
+
+    if ($model['user'] === null || !isset($model['user']['login'])) {
+        $model['errors'][] = 'Musisz być zalogowany, aby zobaczyć swoje zamówienia';
+        return 'orders_view';
+    }
+
+    $result = getOrders($model['user']['login']);
+    $model['orders'] = $result['orders'];
+    $model['errors'] = $result['errors'];
+    $model['success'] = $result['success'];
+
+    return 'orders_view';
+}
+
+function markOrderPaid(array &$model): string {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isOrderAdmin(getLoggedUser())) {
+        $orderId = $_POST['order_id'] ?? '';
+        if (is_string($orderId)) {
+            markOrderAsPaid($orderId);
+        }
+    }
+
+    header('Location: /orders');
+    exit;
+}
+
+function downloadOrder(array &$model): string {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Location: /orders');
+        exit;
+    }
+
+    $login = getLoggedUser()['login'] ?? '';
+    $orderId = $_POST['order_id'] ?? '';
+
+    $paths = (is_string($login) && is_string($orderId))
+        ? getPaidOrderImagePaths($orderId, $login)
+        : null;
+
+    if ($paths === null) {
+        http_response_code(403);
+        exit('Brak dostępu lub brak plików źródłowych.');
+    }
+
+    if (count($paths) === 1) {
+        $filePath = $paths[0];
+        $name = str_replace(['"', "\r", "\n"], '', basename($filePath));
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        header('Content-Type: application/octet-stream');
+        header('Content-Disposition: attachment; filename="' . $name . '"');
+        header('Content-Length: ' . filesize($filePath));
+        readfile($filePath);
+        exit;
+    }
+
+    if (!class_exists('ZipArchive')) {
+        http_response_code(500);
+        exit('Rozszerzenie zip (ZipArchive) nie jest włączone w PHP.');
+    }
+
+    $tmpZip = tempnam(sys_get_temp_dir(), 'ord_');
+    if ($tmpZip === false) {
+        http_response_code(500);
+        exit('Nie udało się utworzyć pliku tymczasowego.');
+    }
+
+    $zip = new ZipArchive();
+    if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        unlink($tmpZip);
+        http_response_code(500);
+        exit('Nie udało się utworzyć archiwum ZIP.');
+    }
+
+    foreach ($paths as $path) {
+        $zip->addFile($path, basename($path));
+    }
+
+    if (!$zip->close() || !is_file($tmpZip)) {
+        if (is_file($tmpZip)) {
+            unlink($tmpZip);
+        }
+        http_response_code(500);
+        exit('Nie udało się zapisać archiwum ZIP.');
+    }
+
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="zamowienie_' . basename($orderId) . '.zip"');
+    header('Content-Length: ' . filesize($tmpZip));
+    readfile($tmpZip);
+    unlink($tmpZip);
+    exit;
 }

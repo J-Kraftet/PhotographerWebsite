@@ -43,44 +43,14 @@
                 <rect x="255" y="30" width="20" height="80" rx="4" fill="#3FAFFF" />
 
             </svg>
-            <h1>To co jesz czyni cuda</h1>
+            <h1>Siła jest w tobie - profesjonalne zdjęcia treningowe</h1>
         </div>
         <?php require '../views/partial/login_partial_view.php'; ?>
 
     </header>
     <nav class="design">
-        <!-- class="left design" -->
-        <section class="menu">
-            <h2>Menu</h2>
-            <ul>
-                <li>
-                    <a href="/gallery">
-                        Galeria
-                    </a>
-                </li>
-                <li>
-                    <a href="/upload">
-                        Prześlij
-                    </a>
-                </li>
-                <li>
-                    <a href="exercises.html">
-
-                        Ćwiczenia
-                    </a>
-                </li>
-                <li tabindex="0" class="menu-item">
-                    <a href="food.html" class="food-link">Pożywienie</a>
-                    <ul class="submenu">
-                        <li>
-                            <!-- <svg xmlns='gym-svgrepo-com.svg'>TEST</svg> -->
-                            <a href="food.html#codzienna-dieta">Codzienna dieta</a>
-                        </li>
-                        <li><a href="food.html#suplementy">Suplementy</a></li>
-                    </ul>
-                </li>
-            </ul>
-        </section>
+        <?php require '../views/partial/menu_partial_view.php'; ?>
+    
     </nav>
     <main>
         <section class="design">
@@ -105,26 +75,43 @@
                     </div>          
                 </div>
                 <div class="gallery">
-                    <form id="save-form" method="post" action="/save-selected">
-                        <?php if (empty($model['imageList']) && empty($model['errors'])): ?>
+                    <?php if (empty($model['imageList']) && empty($model['errors'])): ?>
                             <p>Nie ma żadnych zdjęć w gallerii</p>
-                        <?php endif; ?>
-
-                        <?php foreach ($model['imageList'] as $imagePath): ?>
-                            <div class="gallery-item">
-                                <p>Tytuł: <?= htmlspecialchars($imagePath['title']) ?></p>
-                                <p>Autor: <?= htmlspecialchars($imagePath['author']) ?></p>
-                                <a href="/static/images/<?= htmlspecialchars($imagePath['enlargedFilename']) ?>" target="_blank">
-
-                                    <img src="/static/images_min/<?= htmlspecialchars($imagePath['filename'])?>" alt="<?= htmlspecialchars($imagePath['title']) ?>" width="200" height="125">
-                                </a>
-                                <?php $id = (string) $imagePath['id']; ?>
-                                <input name="selected[]" type="checkbox"
-                                value="<?= htmlspecialchars($imagePath['id']) ?>"
-                                <?= in_array($id, $selectedIDs, true) ? 'checked' : ''?>>
-                                
-                            </div>
+                    <?php endif; ?>
+                    <form id="save-form" method="post" action="/save-selected">
                     
+                        <?php foreach ($model['imageList'] as $image): ?>
+                            <?php
+                            $isPrivate = ($image['private'] ?? false) === true;
+                            $isOwner = isset($model['user']['login']) &&
+                            (($image['author'] ?? null) === $model['user']['login']);
+                            ?>
+                            <?php if (!$isPrivate || $isOwner): ?>
+                                <div class="gallery-item">
+                                    <p>Tytuł: <?= htmlspecialchars((string) $image['title'], ENT_QUOTES, 'UTF-8') ?></p>
+                                    <p>Autor: <?= htmlspecialchars((string) $image['author'], ENT_QUOTES, 'UTF-8') ?></p>
+                                    <a href="/static/images/<?= htmlspecialchars((string) $image['enlargedFilename'], ENT_QUOTES, 'UTF-8') ?>" target="_blank">
+                                        <img
+                                            src="/static/images_min/<?= htmlspecialchars((string) $image['filename'], ENT_QUOTES, 'UTF-8') ?>"
+                                            alt="<?= htmlspecialchars((string) $image['title'], ENT_QUOTES, 'UTF-8') ?>"
+                                            width="200"
+                                            height="125"
+                                        >
+                                    </a>
+                                    <?php $id = (string) $image['id']; ?>
+                                    <input
+                                        name="selected[]"
+                                        type="checkbox"
+                                        value="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>"
+                                        <?= in_array($id, $selectedIDs ?? [], true) ? 'checked' : '' ?>
+                                    >
+                                    <?php if ($isPrivate): ?>
+                                        <p>Zdjęcie jest prywatne</p>
+                                    <?php else: ?>
+                                        <p>Zdjęcie jest publiczne</p>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>                   
                         <?php endforeach; ?>
                     </form>
                 </div>

@@ -13,13 +13,13 @@
 
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.2/themes/base/jquery-ui.css" media="print" onload="this.media='all'">
     <link rel="icon" href="favicon.ico" type="image/x-icon" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="js/jquery-ui/jquery-ui.min.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="static/js/jquery-ui/jquery-ui.min.css" media="print" onload="this.media='all'">
 
 
     <script src="https://code.jquery.com/jquery-4.0.0.min.js"
             integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao=" crossorigin="anonymous" defer></script>
-    <script src="js/jquery-ui/jquery-ui.min.js" defer></script>
-    <script src="js/main.js" defer></script>
+    <script src="static/js/jquery-ui/jquery-ui.min.js" defer></script>
+    <script src="static/js/main.js" defer></script>
 </head>
 <body>
     <noscript>
@@ -43,43 +43,13 @@
                 <rect x="255" y="30" width="20" height="80" rx="4" fill="#3FAFFF" />
 
             </svg>
-            <h1>To co jesz czyni cuda</h1>
+            <h1>Siła jest w tobie - profesjonalne zdjęcia treningowe</h1>
+
         </div>
         <?php require '../views/partial/login_partial_view.php'; ?>
     </header>
     <nav class="design">
-        <!-- class="left design" -->
-        <section class="menu">
-            <h2>Menu</h2>
-            <ul>
-                <li>
-                    <a href="index.html">
-                        Strona główna
-                    </a>
-                </li>
-                <li>
-                    <a href="formularzKontaktowy.html">
-                        Formularz kontaktowy
-                    </a>
-                </li>
-                <li>
-                    <a href="exercises.html">
-
-                        Ćwiczenia
-                    </a>
-                </li>
-                <li tabindex="0" class="menu-item">
-                    <a href="food.html" class="food-link">Pożywienie</a>
-                    <ul class="submenu">
-                        <li>
-                            <!-- <svg xmlns='gym-svgrepo-com.svg'>TEST</svg> -->
-                            <a href="food.html#codzienna-dieta">Codzienna dieta</a>
-                        </li>
-                        <li><a href="food.html#suplementy">Suplementy</a></li>
-                    </ul>
-                </li>
-            </ul>
-        </section>
+        <?php require '../views/partial/menu_partial_view.php'; ?>
     </nav>
     <main>
         <section class="design">
@@ -95,9 +65,18 @@
 
                     <label for="title">Wpisz tytuł</label>
                     <input type="text" id="title" name="title" title="Wpisz tytuł" required>
-
                     <label for="author">Wpisz autora</label>
-                    <input type="text" id="author" name="author" title="Wpisz autora" required>
+                    <?php if (!empty($model['user']['login'])): ?>
+                        <input type="text" id="author" name="author" title="Wpisz autora" value="<?= htmlspecialchars((string) $model['user']['login']) ?>" required>
+                        <span class="privacy-label">Czy zdjęcie ma być publiczne?</span>
+                        <input type="radio" id="privacy-yes" name="privacy" value="public" required>
+                        <label for="privacy-yes">Publiczne</label>
+                        <input type="radio" id="privacy-no" name="privacy" value="private" required>
+                        <label for="privacy-no">Prywatne</label>
+                    <?php else: ?>
+                        <input type="text" id="author" name="author" title="Wpisz autora" required>
+                    <?php endif; ?>
+                    
                 </div>
                 
                 <div class="forms-buttons">

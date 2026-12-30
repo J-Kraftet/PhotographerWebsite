@@ -1,6 +1,6 @@
 <?php if (!empty($model['user'])): ?>
     <div class="login-container">
-        <p>Twój login: <?= htmlspecialchars((string) ($model['user']['login'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
+        <p><?= htmlspecialchars((string) ($model['user']['login'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
 
         <?php
         $avatar = (string) ($model['user']['profilePicture'] ?? '');
