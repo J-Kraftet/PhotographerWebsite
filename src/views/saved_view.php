@@ -105,10 +105,12 @@
                                             <p>Zdjęcie jest prywatne</p>
                                         <?php else: ?>
                                             <p>Zdjęcie jest publiczne</p>
-                                        <?php endif; ?>                                    
+                                        <?php endif; ?>
+                                        <input type="hidden" name="visible_ids[]" value="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>">                                    
                                     </div>
                                 <?php endif; ?>                    
                             <?php endforeach; ?>
+                            <input type="hidden" name="current_page" value="<?= (int) $model['currentPage'] ?>">
                     </form>
                 </div>
                 <div id="error-message">

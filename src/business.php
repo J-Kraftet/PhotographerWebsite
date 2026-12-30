@@ -249,14 +249,15 @@ function checkIfPageExists($currentPage, $numberOfPages, &$errors): bool {
     return true;
 }
 
-function saveSelectedCheckboxes(array $selected, ?array &$sessionSelected): void {
-    $correctIDs = [];
-    foreach ($selected as $id) {
-        if (is_string($id) && $id !== '') {
-            $correctIDs[] = $id;
-        }
-    }
-    $sessionSelected = array_values(array_unique($correctIDs));
+function saveSelectedCheckboxes(array $checked, array $visible, &$sessionSelected): void {
+    $saved = is_array($sessionSelected ?? null) ? array_filter($sessionSelected, 'is_string') : [];
+    $checked = array_filter($checked, 'is_string');
+    $visible = array_filter($visible, 'is_string');
+
+    $checkedOnPage = array_intersect($checked, $visible);
+    $remaining = array_diff($saved, $visible);
+
+    $sessionSelected = array_values(array_unique(array_merge($remaining, $checkedOnPage)));
 }
 
 function convertIDsStringsToObejct(array $IDs): array {

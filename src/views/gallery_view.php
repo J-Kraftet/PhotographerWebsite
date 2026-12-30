@@ -62,11 +62,11 @@
                 <div class="gallery-buttons">
                     <div class="pages-buttons">
                         <?php if (!empty($model['imageList'])): ?>
-                            <?php for ($i=1; $i <= $model['numberOfPages']; $i++): ?>
-
-                                <a href="?page=<?= $i ?>" class="pageButton <?= $i === $model['currentPage'] ? 'active' : '' ?>">
+                            <?php for ($i = 1; $i <= $model['numberOfPages']; $i++): ?>
+                                <button type="submit" form="save-form" name="target_page"
+                                    value="<?= $i ?>" class="pageButton <?= $i === $model['currentPage'] ? 'active' : '' ?>">
                                     <?= $i ?>
-                                </a>
+                                </button>
                             <?php endfor; ?>
                         <?php endif; ?>
                     </div>
@@ -110,9 +110,13 @@
                                     <?php else: ?>
                                         <p>Zdjęcie jest publiczne</p>
                                     <?php endif; ?>
+                                    <input type="hidden" name="visible_ids[]" value="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>">                                    
+
                                 </div>
                             <?php endif; ?>                   
                         <?php endforeach; ?>
+                        <input type="hidden" name="current_page" value="<?= (int) $model['currentPage'] ?>">
+
                     </form>
                 </div>
                 <div id="error-message">

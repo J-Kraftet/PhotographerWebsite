@@ -73,19 +73,34 @@ function saveSelected(array &$model): string {
     $model['success'] = false;
     $allowedPaths = ['/gallery', '/saved-gallery'];
     $referer = $_SERVER['HTTP_REFERER'] ?? '';
-        $refererPath = $referer !== '' ? (parse_url($referer, PHP_URL_PATH) ?: '') : '';
-        $redirectTo = in_array($refererPath, $allowedPaths, true) ? $refererPath : '/gallery';
+    $refererPath = ($referer !== '') ? (parse_url($referer, PHP_URL_PATH) ?: '') : '';
+    $redirectTo = in_array($refererPath, $allowedPaths, true) ? $refererPath : '/gallery';
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header('Location: ' . $redirectTo);
         exit;
     }
-    $selected = is_array($_POST['selected'] ?? null) ? $_POST['selected'] : [];
+    $checked = is_array($_POST['selected'] ?? null) ? $_POST['selected'] : [];
+    $visible = is_array($_POST['visible_ids'] ?? null) ? $_POST['visible_ids'] : [];
 
-    saveSelectedCheckboxes($selected, $_SESSION['selected']);
+    saveSelectedCheckboxes($checked, $visible, $_SESSION['selected']);
+
+    $redirectUrl = $redirectTo;
+    if (isset($_POST['target_page']) || isset($_POST['current_page'])) {
+        $targetPage = isset($_POST['target_page'])
+            ? (int) $_POST['target_page']
+            : (int) $_POST['current_page'];
+
+        if ($targetPage < 1) {
+            $targetPage = 1;
+        }
+
+        $redirectUrl .= '?page=' . $targetPage;
+    }
+
     $model['success'] = true;
 
-    header('Location: ' . $redirectTo);
+    header('Location: ' . $redirectUrl);
     exit;
 }
 
