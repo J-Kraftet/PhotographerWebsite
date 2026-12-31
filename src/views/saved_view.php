@@ -70,7 +70,7 @@
                         <?php endif; ?>
                     </div>
                     <div class="saved-button">
-                        <button type="submit" form="save-form">Zapamiętaj wybrane</button>
+                        <button type="submit" form="remove-form">Usuń wybrane</button>
                     </div>
                     <div id="order-button">
                         <form id="order-form" method="post" action="/order-saved">
@@ -79,7 +79,8 @@
                     </div>          
                 </div>
                 <div class="gallery" id="saved-gallery">
-                    <form id="save-form" method="post" action="/save-selected">
+                    <form id="remove-form" method="post" action="/remove-selected">
+                        <?php $imageIndex = 0; ?>                    
                         <?php if (empty($model['savedImagesList']) && empty($model['errors'])): ?>
                             <p>Nie ma żadnych zdjęć w gallerii</p>
                         <?php endif; ?>
@@ -88,25 +89,36 @@
                                 $isPrivate = ($image['private'] ?? false) === true;
                                 $isOwner = isset($model['user']['login']) &&
                                 (($image['author'] ?? null) === $model['user']['login']);
+                                
                                 ?>
                                 <?php if (!$isPrivate || $isOwner): ?>
+                                    <?php
+                                    $imageIndex++;
+                                    $isLazy = ($imageIndex >= 6);
+                                    ?>
                                     <div class="gallery-item">
                                         <p>Tytuł: <?= htmlspecialchars($image['title']) ?></p>
                                         <p>Autor: <?= htmlspecialchars($image['author']) ?></p>
-                                        <a href="/static/images/<?= htmlspecialchars($image['enlargedFilename']) ?>" target="_blank">
+                                        <!-- <a href="/static/images/<?= htmlspecialchars($image['enlargedFilename']) ?>" target="_blank"> -->
 
-                                            <img src="/static/images_min/<?= htmlspecialchars($image['filename'])?>" alt="<?= htmlspecialchars($image['title']) ?>" width="200" height="125">
-                                        </a>
+                                            <img src="/static/images_min/<?= htmlspecialchars($image['filename'])?>" alt="<?= htmlspecialchars($image['title']) ?>"
+                                            <?= $isLazy ? ' loading="lazy"' : '' ?>
+                                            width="200" height="125">
+                                        <!-- </a> -->
                                         <?php $id = (string) $image['id']; ?>
-                                        <input name="selected[]" type="checkbox"
-                                        value="<?= htmlspecialchars($image['id']) ?>"
-                                        <?= in_array($id, $selectedIDs, true) ? 'checked' : ''?>>
+                                        <div class="save-checkbox-container">
+
+                                            <input name="selected[]" type="checkbox"
+                                            id="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>"
+                                            value="<?= htmlspecialchars($image['id']) ?>">
+                                            <label for="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>">Usuń z wybranych</label>
+                                        </div>
+
                                         <?php if ($isPrivate): ?>
                                             <p>Zdjęcie jest prywatne</p>
                                         <?php else: ?>
                                             <p>Zdjęcie jest publiczne</p>
-                                        <?php endif; ?>
-                                        <input type="hidden" name="visible_ids[]" value="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>">                                    
+                                        <?php endif; ?>                               
                                     </div>
                                 <?php endif; ?>                    
                             <?php endforeach; ?>

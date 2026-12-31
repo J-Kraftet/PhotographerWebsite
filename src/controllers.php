@@ -3,7 +3,7 @@
 require_once 'business.php';
 
 const IMAGES_MIN_PATH = '../web/static/images_min';
-const IMAGES_PATH = '../web/static/images/';
+const IMAGES_PATH = '../images/';
 
 
 function upload(array &$model): string {
@@ -34,6 +34,16 @@ function upload(array &$model): string {
     }
 
     return 'upload_view';
+}
+
+function removeSelected(array &$model): string {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $toRemove = is_array($_POST['selected'] ?? null) ? $_POST['selected'] : [];
+        removeSelectedCheckboxes($toRemove, $_SESSION['selected']);
+    }
+
+    header('Location: /saved-gallery');
+    exit;
 }
 
 function gallery(array &$model): string {

@@ -76,8 +76,6 @@ function _checkType(array $file, array &$errors): ?string {
 }
 
 function createThumbnail(string $imagePath, string $targetDir, int $width = 200, int $height = 125): bool {
-    error_reporting(E_ALL);
-    ini_set('display_errors', '1');
 
     $image = getimagesize($imagePath);
     if ($image === false) {
@@ -109,7 +107,8 @@ function createThumbnail(string $imagePath, string $targetDir, int $width = 200,
         return false;
     }
 
-    return imagewebp($image, $dir, -1);
+    // return imagewebp($image, $dir, -1);
+    return true;
 
 }
 
@@ -192,6 +191,13 @@ function findImageDocByFilename(array $imagesFromDB, string $baseFilename) {
     return null;
 }
 
+function removeSelectedCheckboxes(array $toRemove, &$sessionSelected): void {
+    $saved = is_array($sessionSelected ?? null) ? array_filter($sessionSelected, 'is_string') : [];
+    $toRemove = array_filter($toRemove, 'is_string');
+
+    $sessionSelected = array_values(array_diff($saved, $toRemove));
+}
+
 function attachImageMetaData(array $imageList): array {
     if (empty($imageList)) {
         return [];
@@ -210,33 +216,48 @@ function attachImageMetaData(array $imageList): array {
     return $finalImageList;
 }
 
+function filterVisibleImages(array $images): array {
+    $user = getLoggedUser();
+    $userLogin = (is_string($user['login'] ?? null) && $user['login'] !== '') ? $user['login'] : null;
+    $visibleImages = [];
+
+    foreach ($images as $image) {
+        $isPrivate = ($image['private'] ?? false) === true;
+        $isOwner = $userLogin !== null && ($image['author'] ?? null) === $userLogin;
+
+        if (!$isPrivate || $isOwner) {
+            $visibleImages[] = $image;
+        }
+    }
+
+    return $visibleImages;
+}
+
 function getImagesArray(string $dirPath, int $imagesPerPage, int $currentPage): array {
     $errors = [];
 
     $dirResult = readDirectioryFiles($dirPath);
     if ($dirResult['imageList'] === null) {
-        return ['success' => false, 'imageList' => [], 'errors'=> $dirResult['errors'], 'numberOfPages'=> 1];
+        return ['success' => false, 'imageList' => [], 'errors' => $dirResult['errors'], 'numberOfPages' => 1];
     }
-
-    $imageList = $dirResult['imageList'];
-    $numberOfPages = getNumberOfPages($imagesPerPage, $imageList);
-
-    if (!checkIfPageExists($currentPage, $numberOfPages, $errors)) {
-        return ['success'=> false,'imageList'=> [],'errors'=> $errors, 'numberOfPages'=> $numberOfPages];
-    }
-    
-
-    $imageList = array_slice($imageList, ($currentPage - 1)*$imagesPerPage, $imagesPerPage);
 
     try {
-        $finalImageList = attachImageMetaData($imageList);
-
-        return ['success' => true, 'imageList' => $finalImageList, 'errors'=> [], 'numberOfPages'=> $numberOfPages];    
+        $allImages = attachImageMetaData($dirResult['imageList']);
     } catch (Exception $e) {
         $errors[] = 'Nie odczytano danych z bazy danych';
-
-        return ['success' => false, 'imageList' => [], 'errors'=>$errors, 'numberOfPages' => $numberOfPages];
+        return ['success' => false, 'imageList' => [], 'errors' => $errors, 'numberOfPages' => 1];
     }
+
+    $visibleImages = filterVisibleImages($allImages);
+    $numberOfPages = getNumberOfPages($imagesPerPage, $visibleImages);
+
+    if (!checkIfPageExists($currentPage, $numberOfPages, $errors)) {
+        return ['success' => false, 'imageList' => [], 'errors' => $errors, 'numberOfPages' => $numberOfPages];
+    }
+
+    $pagedImages = array_slice($visibleImages, ($currentPage - 1) * $imagesPerPage, $imagesPerPage);
+
+    return ['success' => true, 'imageList' => $pagedImages, 'errors' => [], 'numberOfPages' => $numberOfPages];
 }
 
 function checkIfPageExists($currentPage, $numberOfPages, &$errors): bool {
@@ -436,7 +457,7 @@ function processImageUpload(string $title, string $author, array $file, ?string 
     $filename = $uploadResult['filename'];
     $coreFilename = pathinfo($filename, PATHINFO_FILENAME);
     $imagePath = rtrim($imagesPath, '/') . '/' . $filename;
-    $imageMinPath = rtrim($imagesMinPath, '/') . '/' . $coreFilename . '.webp';
+    $imageMinPath = rtrim($imagesMinPath, '/') . '/' . createThumbnailFilename($coreFilename);
 
     if (!createThumbnail($imagePath, $imagesMinPath)) {
         $errors[] = 'Nie udało się utworzyć miniatury';

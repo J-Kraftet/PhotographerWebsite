@@ -21,9 +21,9 @@ $currentUserLogin = $model['user']['login'] ?? null;
             <div class="gallery-item">
                 <p>Tytuł: <?= $title ?></p>
                 <p>Autor: <?= $author ?></p>
-                <a href="/static/images/<?= $enlarged ?>" target="_blank">
+                <!-- <a href="/static/images/<?= $enlarged ?>" target="_blank"> -->
                     <img src="/static/images_min/<?= $thumb ?>" alt="<?= $title ?>" width="200" height="125">
-                </a>
+                <!-- </a> -->
                 <?php if ($isPrivate): ?>
                     <p>Zdjęcie jest prywatne</p>
                 <?php else: ?>

@@ -47,6 +47,7 @@
             <h1>Siła jest w tobie - profesjonalne zdjęcia treningowe</h1>
 
         </div>
+        <?php require '../views/partial/login_partial_view.php'; ?>
     </header>
     <nav class="design">
         <?php require '../views/partial/menu_partial_view.php'; ?>
@@ -55,11 +56,9 @@
     <main>
         <section class="design">
             <div id="cookies-consent-container"></div>
-            
-            <?php require 'partial/partial_search_results_view.php'; ?>
 
             <div>
-                <h3>Zaloguj się: </h3>
+                <h3>Wyszukiwarka: </h3>
                 <form class="forms-design" id="search-form">
                     <label for="search-input">Znajdź tytuł zdjęcia</label>
                     <input type="search" id="search-input" name="q" placeholder="Wpisz tytuł" autocomplete="off">

@@ -72,6 +72,9 @@
                     </div>
                     <div class="saved-button">
                         <button type="submit" form="save-form">Zapamiętaj wybrane</button>
+                    </div>
+                    <div class="cart">
+                        <?php require '../views/partial/cart_partial_view.php'; ?>
                     </div>          
                 </div>
                 <div class="gallery">
@@ -79,7 +82,7 @@
                             <p>Nie ma żadnych zdjęć w gallerii</p>
                     <?php endif; ?>
                     <form id="save-form" method="post" action="/save-selected">
-                    
+                        <?php $imageIndex = 0; ?>                    
                         <?php foreach ($model['imageList'] as $image): ?>
                             <?php
                             $isPrivate = ($image['private'] ?? false) === true;
@@ -87,24 +90,31 @@
                             (($image['author'] ?? null) === $model['user']['login']);
                             ?>
                             <?php if (!$isPrivate || $isOwner): ?>
+                                <?php
+                                $imageIndex++;
+                                $isLazy = ($imageIndex >= 6);
+                                ?>
                                 <div class="gallery-item">
                                     <p>Tytuł: <?= htmlspecialchars((string) $image['title'], ENT_QUOTES, 'UTF-8') ?></p>
                                     <p>Autor: <?= htmlspecialchars((string) $image['author'], ENT_QUOTES, 'UTF-8') ?></p>
-                                    <a href="/static/images/<?= htmlspecialchars((string) $image['enlargedFilename'], ENT_QUOTES, 'UTF-8') ?>" target="_blank">
-                                        <img
-                                            src="/static/images_min/<?= htmlspecialchars((string) $image['filename'], ENT_QUOTES, 'UTF-8') ?>"
+                                    <!-- <a href="/static/images/<?= htmlspecialchars((string) $image['enlargedFilename'], ENT_QUOTES, 'UTF-8') ?>" target="_blank"> -->
+                                        <img src="/static/images_min/<?= htmlspecialchars((string) $image['filename'], ENT_QUOTES, 'UTF-8') ?>"
                                             alt="<?= htmlspecialchars((string) $image['title'], ENT_QUOTES, 'UTF-8') ?>"
+                                            <?= $isLazy ? ' loading="lazy"' : '' ?>
                                             width="200"
-                                            height="125"
-                                        >
-                                    </a>
+                                            height="125">
+                                    <!-- </a> -->
                                     <?php $id = (string) $image['id']; ?>
-                                    <input
-                                        name="selected[]"
-                                        type="checkbox"
-                                        value="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>"
-                                        <?= in_array($id, $selectedIDs ?? [], true) ? 'checked' : '' ?>
-                                    >
+                                    <div class="save-checkbox-container">
+                                        <input
+                                            id="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>"
+                                            name="selected[]"
+                                            type="checkbox"
+                                            value="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>"
+                                            <?= in_array($id, $selectedIDs ?? [], true) ? 'checked' : '' ?>
+                                        >
+                                        <label for="<?= htmlspecialchars($id, ENT_QUOTES, 'UTF-8') ?>">Zapisz zdjęcie</label>
+                                    </div>
                                     <?php if ($isPrivate): ?>
                                         <p>Zdjęcie jest prywatne</p>
                                     <?php else: ?>

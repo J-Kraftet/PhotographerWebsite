@@ -63,83 +63,85 @@
                 <?php if (empty($orders)): ?>
                     <p>Brak zamówień do wyświetlenia.</p>
                 <?php else: ?>
-                    <table class="orders-table">
-                        <thead>
-                            <tr>
-                                <th>ID zamówienia</th>
-                                <th>Zamawiający</th>
-                                <th>Status</th>
-                                <th>Obrazki</th>
-                                <th>Pobieranie</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($orders as $order): ?>
-                                <?php
-                                $orderId = (string) ($order['_id'] ?? $order['id'] ?? '');
-                                $login = (string) ($order['login'] ?? '');
-                                $status = (string) ($order['status'] ?? '');
-                                $images = $order['images'] ?? null;
-                                ?>
+                    <div class="table-scroll">
+                        <table class="orders-table">
+                            <thead>
                                 <tr>
-                                    <td><?= htmlspecialchars($orderId, ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><?= htmlspecialchars($login, ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td>
-                                        <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
-                                        <?php if (($model['user']['login'] ?? null) === 'admin' && $status === 'złożone'): ?>
-                                            <form method="post" action="/mark-order-paid">
-                                                <input type="hidden" name="order_id" value="<?= htmlspecialchars($orderId, ENT_QUOTES, 'UTF-8') ?>">
-                                                <button type="submit">Zapłacone</button>
-                                            </form>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        
-                                        <?php if (!empty($images)): ?>
-                                            <div class="order-images">
-                                                <?php foreach ($images as $image): ?>
-                                                    <?php
-                                                    $thumb = (string) ($image['filename'] ?? '');
-                                                    $enlarged = (string) ($image['enlargedFilename'] ?? '');
-                                                    $title = (string) ($image['title'] ?? 'Zdjęcie');
-                                                    ?>
-                                                    <?php if ($thumb !== '' && $enlarged !== ''): ?>
-                                                        <a href="/static/images/<?= htmlspecialchars($enlarged, ENT_QUOTES, 'UTF-8') ?>"
-                                                            target="_blank"
-                                                            rel="noopener">
+                                    <th>ID zamówienia</th>
+                                    <th>Zamawiający</th>
+                                    <th>Status</th>
+                                    <th>Obrazki</th>
+                                    <th>Pobieranie</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($orders as $order): ?>
+                                    <?php
+                                    $orderId = (string) ($order['_id'] ?? $order['id'] ?? '');
+                                    $login = (string) ($order['login'] ?? '');
+                                    $status = (string) ($order['status'] ?? '');
+                                    $images = $order['images'] ?? null;
+                                    ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($orderId, ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td><?= htmlspecialchars($login, ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td>
+                                            <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
+                                            <?php if (($model['user']['login'] ?? null) === 'admin' && $status === 'złożone'): ?>
+                                                <form method="post" action="/mark-order-paid">
+                                                    <input type="hidden" name="order_id" value="<?= htmlspecialchars($orderId, ENT_QUOTES, 'UTF-8') ?>">
+                                                    <button type="submit">Zapłacone</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            
+                                            <?php if (!empty($images)): ?>
+                                                <div class="order-images">
+                                                    <?php foreach ($images as $image): ?>
+                                                        <?php
+                                                        $thumb = (string) ($image['filename'] ?? '');
+                                                        $enlarged = (string) ($image['enlargedFilename'] ?? '');
+                                                        $title = (string) ($image['title'] ?? 'Zdjęcie');
+                                                        ?>
+                                                        <?php if ($thumb !== '' && $enlarged !== ''): ?>
+                                                            <!-- <a href="/static/images/<?= htmlspecialchars($enlarged, ENT_QUOTES, 'UTF-8') ?>"
+                                                                target="_blank"
+                                                                rel="noopener"> -->
+                                                                <img src="/static/images_min/<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
+                                                                    alt="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>"
+                                                                    width="80"
+                                                                    height="50">
+                                                            <!-- </a> -->
+                                                        <?php elseif ($thumb !== ''): ?>
                                                             <img src="/static/images_min/<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
                                                                 alt="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>"
                                                                 width="80"
                                                                 height="50">
-                                                        </a>
-                                                    <?php elseif ($thumb !== ''): ?>
-                                                        <img src="/static/images_min/<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
-                                                            alt="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>"
-                                                            width="80"
-                                                            height="50">
-                                                    <?php else: ?>
-                                                        <span><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></span>
-                                                    <?php endif; ?>
-                                                <?php endforeach; ?>
-                                            </div>
-                                        <?php else: ?>
-                                            <span>Brak obrazków</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <?php if ($status === 'zapłacone' && $orderId !== ''): ?>
-                                            <form method="post" action="/download-order">
-                                                <input type="hidden" name="order_id" value="<?= htmlspecialchars($orderId, ENT_QUOTES, 'UTF-8') ?>">
-                                                <button type="submit">Pobierz zdjęcia źródłowe</button>
-                                            </form>
-                                        <?php else: ?>
-                                            <span>-</span>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                                                        <?php else: ?>
+                                                            <span><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></span>
+                                                        <?php endif; ?>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            <?php else: ?>
+                                                <span>Brak obrazków</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($status === 'zapłacone' && $orderId !== ''): ?>
+                                                <form method="post" action="/download-order">
+                                                    <input type="hidden" name="order_id" value="<?= htmlspecialchars($orderId, ENT_QUOTES, 'UTF-8') ?>">
+                                                    <button type="submit">Pobierz zdjęcia źródłowe</button>
+                                                </form>
+                                            <?php else: ?>
+                                                <span>-</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 <?php endif; ?>
                 <div id="error-message">
                     <?php if (!empty($model['errors'])): ?>
